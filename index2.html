@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>極限腦力與反應力實驗室</title>
+<style>
+* { box-sizing: border-box; user-select: none; }
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at top, #1e1e2e 0%, #11111b 100%);
+    color: #cdd6f4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+}
+.lab-card {
+    background: rgba(49, 50, 68, 0.95);
+    border: 2px solid #45475a;
+    border-radius: 24px;
+    padding: 2rem;
+    width: 92%;
+    max-width: 560px;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+}
+h1 { color: #89b4fa; margin-top: 0; font-size: 1.7rem; letter-spacing: 1px; }
+.subtitle { color: #a6adc8; font-size: 0.95rem; margin-bottom: 1.5rem; }
+.stage-dots {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+}
+.dot {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    background: #1e1e2e;
+    color: #6c7086;
+    border: 1px solid #45475a;
+}
+.dot.active {
+    background: rgba(137, 180, 250, 0.2);
+    color: #89b4fa;
+    border-color: #89b4fa;
+    font-weight: bold;
+}
+.dot.done {
+    background: rgba(166, 227, 161, 0.2);
+    color: #a6e3a1;
+    border-color: #a6e3a1;
+}
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.btn-main {
+    background: linear-gradient(135deg, #89b4fa, #b4befe);
+    color: #11111b;
+    border: none;
+    padding: 12px 32px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: transform 0.15s;
+}
+.btn-main:hover { transform: translateY(-2px); }
+/* 第一關：反應力面板 */
+.reaction-box {
+    height: 210px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 1rem 0;
+    transition: background 0.1s;
+}
+.state-wait { background: #f38ba8; color: #11111b; }
+.state-go { background: #a6e3a1; color: #11111b; box-shadow: 0 0 30px rgba(166, 227, 161, 0.6); }
+.state-idle { background: #1e1e2e; color: #cdd6f4; border: 2px dashed #585b70; }
+/* 第二關：色彩干擾 */
+.stroop-word {
+    font-size: 3.5rem;
+    font-weight: 900;
+    margin: 1.2rem 0;
+    padding: 1rem;
+    background: #181825;
+    border-radius: 16px;
+}
+.color-options {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 1rem;
+}
+.color-btn {
+    padding: 14px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border: 2px solid #45475a;
+    border-radius: 12px;
+    background: #1e1e2e;
+    color: #cdd6f4;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.color-btn:hover { border-color: #89b4fa; background: #313244; }
+/* 第三關：瞬間記憶矩陣 */
+.memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 300px;
+    margin: 1.2rem auto;
+}
+.mem-cell {
+    aspect-ratio: 1;
+    background: #1e1e2e;
+    border: 2px solid #45475a;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.mem-cell.lit { background: #f9e2af; border-color: #f9e2af; box-shadow: 0 0 18px rgba(249, 226, 175, 0.7); }
+.mem-cell.correct { background: #a6e3a1; border-color: #a6e3a1; }
+.mem-cell.wrong { background: #f38ba8; border-color: #f38ba8; }
+/* 結算報告 */
+.report-box {
+    background: #181825;
+    border-radius: 16px;
+    padding: 1.2rem;
+    margin: 1rem 0;
+    text-align: left;
+    line-height: 1.8;
+}
+.rank-title {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #f9e2af;
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+</style>
+</head>
+<body>
+<div class="lab-card">
+    <h1>🧠 極限腦力與反應力實驗室</h1>
+    <div class="stage-dots">
+        <span class="dot" id="dot-1">1. 光速反應</span>
+        <span class="dot" id="dot-2">2. 色彩干擾</span>
+        <span class="dot" id="dot-3">3. 瞬間記憶</span>
+    </div>
+
+    <!-- 歡迎畫面 -->
+    <div class="screen active" id="screen-intro">
+        <p class="subtitle">透過三項認知心理學實驗，檢測你的神經反應、專注抗干擾力與空間記憶容量！</p>
+        <div class="report-box" style="font-size:0.95rem;">
+            ⚡ <b>第一關｜光速反應</b>：畫面轉綠瞬間立刻點擊（共 3 回合）<br>
+            🎨 <b>第二關｜色彩干擾</b>：選出文字的「實際顏色」，忽略字義（共 8 題）<br>
+            🧩 <b>第三關｜瞬間記憶</b>：記住亮起方塊的位置並還原（共 3 階難度）
+        </div>
+        <button type="button" class="btn-main" id="btn-start-lab">進入實驗測驗</button>
+    </div>
+
+    <!-- 第一關：光速反應 -->
+    <div class="screen" id="screen-1">
+        <div id="r-status">回合 <span id="r-round">1</span> / 3</div>
+        <div class="reaction-box state-idle" id="r-box">點擊此處開始準備</div>
+        <div style="color:#a6adc8; font-size:0.9rem;">平均反應時間：<b id="r-avg">--</b> ms</div>
+    </div>
+
+    <!-- 第二關：色彩干擾 Stroop Test -->
+    <div class="screen" id="screen-2">
+        <div>第 <span id="s-qnum">1</span> / 8 題 ｜ 請點擊文字的<b>「顯示顏色」</b></div>
+        <div class="stroop-word" id="s-word">紅色</div>
+        <div class="color-options" id="s-options">
+            <button type="button" class="color-btn" data-color="red">紅色 (Red)</button>
+            <button type="button" class="color-btn" data-color="blue">藍色 (Blue)</button>
+            <button type="button" class="color-btn" data-color="green">綠色 (Green)</button>
+            <button type="button" class="color-btn" data-color="yellow">黃色 (Yellow)</button>
+        </div>
+    </div>
+
+    <!-- 第三關：瞬間記憶矩陣 -->
+    <div class="screen" id="screen-3">
+        <div id="m-instruction">觀察亮起的方塊位置...</div>
+        <div class="memory-grid" id="m-grid"></div>
+        <div style="color:#a6adc8; font-size:0.9rem;">目前階段：<b id="m-level">1</b> / 3</div>
+    </div>
+
+    <!-- 總結算報告 -->
+    <div class="screen" id="screen-result">
+        <div class="rank-title" id="final-rank">稱號計算中...</div>
+        <div class="report-box" id="final-report"></div>
+        <button type="button" class="btn-main" onclick="location.reload()">重新測驗</button>
+    </div>
+</div>
+
+<script>
+let audioCtx = null;
+function beep(freq, dur, type = "sine") {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+}
+
+function showScreen(id, step) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    document.querySelectorAll(".dot").forEach((d, idx) => {
+        d.classList.remove("active", "done");
+        if (idx + 1 < step) d.classList.add("done");
+        if (idx + 1 === step) d.classList.add("active");
+    });
+}
+
+// 成績紀錄
+let reactionTimes = [], stroopCorrect = 0, stroopStartTime = 0, stroopTotalTime = 0, memoryScore = 0;
+
+// --- 第一關：光速反應邏輯 ---
+let rState = "idle", rTimer = null, rGoTime = 0, rRound = 1;
+const rBox = document.getElementById("r-box"), rRoundEl = document.getElementById("r-round"), rAvgEl = document.getElementById("r-avg");
+
+document.getElementById("btn-start-lab").addEventListener("click", () => {
+    beep(520, 0.1);
+    showScreen("screen-1", 1);
+});
+
+rBox.addEventListener("mousedown", () => {
+    if (rState === "idle") {
+        rState = "wait";
+        rBox.className = "reaction-box state-wait";
+        rBox.textContent = "等待變綠... 千萬別偷跑！";
+        const delay = Math.random() * 2200 + 1200;
+        rTimer = setTimeout(() => {
+            rState = "go";
+            rGoTime = performance.now();
+            rBox.className = "reaction-box state-go";
+            rBox.textContent = "點我！！";
+            beep(880, 0.12, "triangle");
+        }, delay);
+    } else if (rState === "wait") {
+        clearTimeout(rTimer);
+        rState = "idle";
+        rBox.className = "reaction-box state-idle";
+        rBox.textContent = "⚠️ 太早按了！點擊重新測試本回合";
+        beep(180, 0.2, "sawtooth");
+    } else if (rState === "go") {
+        const diff = Math.round(performance.now() - rGoTime);
+        reactionTimes.push(diff);
+        beep(660, 0.1);
+        const avg = Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length);
+        rAvgEl.textContent = avg;
+        rState = "idle";
+        if (rRound < 3) {
+            rRound++;
+            rRoundEl.textContent = rRound;
+            rBox.className = "reaction-box state-idle";
+            rBox.innerHTML = `本回合：<b>${diff} ms</b><br><span style="font-size:1rem;font-weight:normal;">點擊繼續下一回合</span>`;
+        } else {
+            rBox.className = "reaction-box state-idle";
+            rBox.innerHTML = `完成！平均 <b>${avg} ms</b><br><span style="font-size:1rem;">即將進入第二關...</span>`;
+            setTimeout(startStroop, 1100);
+        }
+    }
+});
+
+// --- 第二關：色彩干擾 Stroop 邏輯 ---
+const colorMap = [
+    { name: "紅色", key: "red", hex: "#f38ba8" },
+    { name: "藍色", key: "blue", hex: "#89b4fa" },
+    { name: "綠色", key: "green", hex: "#a6e3a1" },
+    { name: "黃色", key: "yellow", hex: "#f9e2af" }
+];
+let sQ = 0, currentTargetColor = "";
+
+function startStroop() {
+    showScreen("screen-2", 2);
+    stroopStartTime = performance.now();
+    nextStroopQ();
+}
+
+function nextStroopQ() {
+    if (sQ >= 8) {
+        stroopTotalTime = ((performance.now() - stroopStartTime) / 1000).toFixed(1);
+        startMemory();
+        return;
+    }
+    sQ++;
+    document.getElementById("s-qnum").textContent = sQ;
+    const textObj = colorMap[Math.floor(Math.random() * 4)];
+    let inkObj = colorMap[Math.floor(Math.random() * 4)];
+    while (inkObj.key === textObj.key) inkObj = colorMap[Math.floor(Math.random() * 4)];
+    currentTargetColor = inkObj.key;
+    const wordEl = document.getElementById("s-word");
+    wordEl.textContent = textObj.name;
+    wordEl.style.color = inkObj.hex;
+}
+
+document.querySelectorAll(".color-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+        if (btn.dataset.color === currentTargetColor) {
+            stroopCorrect++;
+            beep(600, 0.08);
+        } else {
+            beep(180, 0.15, "sawtooth");
+        }
+        nextStroopQ();
+    });
+});
+
+// --- 第三關：瞬間記憶矩陣邏輯 ---
+const mGrid = document.getElementById("m-grid"), mInst = document.getElementById("m-instruction");
+let mLevel = 1, targetCells = [], userClicks = [], canClickGrid = false;
+
+function startMemory() {
+    showScreen("screen-3", 3);
+    mGrid.innerHTML = "";
+    for (let i = 0; i < 16; i++) {
+        const cell = document.createElement("div");
+        cell.className = "mem-cell";
+        cell.dataset.idx = i;
+        cell.addEventListener("click", () => handleCellClick(cell, i));
+        mGrid.appendChild(cell);
+    }
+    runMemoryLevel();
+}
+
+function runMemoryLevel() {
+    canClickGrid = false;
+    userClicks = [];
+    targetCells = [];
+    document.getElementById("m-level").textContent = mLevel;
+    mInst.textContent = "👀 記住亮起的黃色方塊位置！";
+    const count = mLevel + 3; // 第1階4格, 第2階5格, 第3階6格
+    while (targetCells.length < count) {
+        const r = Math.floor(Math.random() * 16);
+        if (!targetCells.includes(r)) targetCells.push(r);
+    }
+    const cells = document.querySelectorAll(".mem-cell");
+    cells.forEach(c => c.className = "mem-cell");
+    setTimeout(() => {
+        targetCells.forEach(idx => cells[idx].classList.add("lit"));
+        beep(500, 0.15);
+    }, 400);
+    setTimeout(() => {
+        cells.forEach(c => c.classList.remove("lit"));
+        mInst.textContent = `✍️ 請點選出剛才亮起的 ${count} 個方塊`;
+        canClickGrid = true;
+    }, 1700);
+}
+
+function handleCellClick(cell, idx) {
+    if (!canClickGrid || userClicks.includes(idx)) return;
+    userClicks.push(idx);
+    if (targetCells.includes(idx)) {
+        cell.classList.add("correct");
+        memoryScore += 10;
+        beep(650, 0.08);
+        if (userClicks.length === targetCells.length) {
+            canClickGrid = false;
+            mInst.textContent = "🎉 完全正確！";
+            setTimeout(nextMemoryStep, 800);
+        }
+    } else {
+        cell.classList.add("wrong");
+        canClickGrid = false;
+        beep(160, 0.2, "sawtooth");
+        mInst.textContent = "❌ 點錯位置了！";
+        setTimeout(nextMemoryStep, 900);
+    }
+}
+
+function nextMemoryStep() {
+    if (mLevel < 3) {
+        mLevel++;
+        runMemoryLevel();
+    } else {
+        showFinalReport();
+    }
+}
+
+function showFinalReport() {
+    showScreen("screen-result", 4);
+    beep(780, 0.2, "triangle");
+    const avgReact = Math.round(reactionTimes.reduce((a, b) => a + b, 0) / reactionTimes.length);
+    const reactScore = Math.max(0, Math.min(100, Math.round((450 - avgReact) / 2.5)));
+    const stroopScore = Math.round((stroopCorrect / 8) * 100);
+    const memPct = Math.round((memoryScore / 150) * 100);
+    const total = Math.round((reactScore + stroopScore + memPct) / 3);
+
+    let rank = "🌱 潛力見習生";
+    if (total >= 88) rank = "👑 超人類量子大腦";
+    else if (total >= 75) rank = "⚡ 電競級神經反應師";
+    else if (total >= 60) rank = "🧠 邏輯冷靜分析師";
+
+    document.getElementById("final-rank").textContent = rank;
+    document.getElementById("final-report").innerHTML = `
+        ⚡ <b>光速神經反應</b>：平均 <b>${avgReact} ms</b>（得分 ${reactScore}/100）<br>
+        🎨 <b>抗干擾專注力</b>：答對 <b>${stroopCorrect}/8 題</b>，耗時 ${stroopTotalTime}s（得分 ${stroopScore}/100）<br>
+        🧩 <b>瞬間空間記憶</b>：累積 <b>${memoryScore}/150 分</b>（得分 ${memPct}/100）<br>
+        <hr style="border-color:#45475a; margin:10px 0;">
+        🏆 <b>綜合腦力指數：${total} 分</b>
+    `;
+}
+</script>
+</body>
+</html>
